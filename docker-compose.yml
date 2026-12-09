@@ -1,0 +1,10 @@
+services:
+  html-to-gif:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - MAX_CONCURRENT_JOBS=2
+    shm_size: "1gb"
+    restart: unless-stopped

@@ -1,0 +1,17 @@
+{
+  "name": "html-to-gif-app",
+  "version": "1.0.0",
+  "description": "Web app dan REST API service untuk mengonversi animasi HTML/SVG/CSS menjadi GIF tajam dengan auto-crop selector (Playwright + FFmpeg).",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.1",
+    "playwright": "^1.49.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

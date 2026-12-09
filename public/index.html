@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HTML Animation to GIF Studio</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0b1220;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --accent: #10b981;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 24px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .badge {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 18px;
+      padding: 18px 24px;
+      min-height: calc(100vh - 60px);
+    }
+    @media (max-width: 1024px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .panel h2 {
+      margin: 0;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 5px;
+    }
+    input, textarea, select {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    textarea {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      resize: vertical;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-secondary { background: #334155; color: var(--text); }
+    .btn-secondary:hover:not(:disabled) { background: #475569; }
+    .btn-accent { background: var(--accent); color: #06281e; }
+    .btn-accent.active { outline: 2px solid #fff; }
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .preview-box {
+      flex: 1;
+      min-height: 360px;
+      background: #fff;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      position: relative;
+    }
+    iframe {
+      width: 100%;
+      height: 100%;
+      min-height: 360px;
+      border: none;
+      display: block;
+    }
+    .result-box {
+      background: var(--surface-2);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      position: relative;
+      min-height: 140px;
+      overflow: hidden;
+    }
+    .result-box.is-loading .result-content {
+      opacity: 0.25;
+      filter: blur(2px);
+      pointer-events: none;
+      user-select: none;
+    }
+    .result-loading-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      background: rgba(11, 18, 32, 0.72);
+      backdrop-filter: blur(2px);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 16px;
+    }
+    .result-box.is-loading .result-loading-overlay {
+      display: flex;
+    }
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border: 3px solid rgba(148, 163, 184, 0.25);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: h2g-spin 0.8s linear infinite;
+    }
+    .spinner-sm {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: h2g-spin 0.8s linear infinite;
+      vertical-align: -2px;
+      margin-right: 6px;
+    }
+    @keyframes h2g-spin {
+      to { transform: rotate(360deg); }
+    }
+    .result-box img {
+      max-width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+    }
+    .status-bar {
+      font-size: 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: rgba(59, 130, 246, 0.12);
+      color: #93c5fd;
+      display: none;
+    }
+    .status-bar.error {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+    }
+    .status-bar.show { display: block; }
+    .picker-banner {
+      display: none;
+      font-size: 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: rgba(16, 185, 129, 0.15);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .picker-banner.show { display: block; }
+    .crop-info {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(16, 185, 129, 0.12);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .crop-info.show { display: flex; }
+    .crop-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      cursor: crosshair;
+      user-select: none;
+      background: rgba(15, 23, 42, 0.25);
+    }
+    .crop-overlay.active { display: block; }
+    .crop-rect {
+      position: absolute;
+      border: 2px solid #10b981;
+      background: rgba(16, 185, 129, 0.08);
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.5);
+      pointer-events: none;
+      display: none;
+    }
+    .crop-rect-saved {
+      position: absolute;
+      border: 2px dashed #10b981;
+      background: rgba(16, 185, 129, 0.06);
+      pointer-events: none;
+      z-index: 15;
+      display: none;
+    }
+    .crop-dim-badge {
+      position: absolute;
+      top: -24px;
+      left: 0;
+      background: #10b981;
+      color: #06281e;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>HTML Animation → GIF Studio</h1>
+    <span id="healthBadge" class="badge">Memeriksa service...</span>
+  </header>
+
+  <main class="layout">
+    <!-- Panel Kontrol Kiri -->
+    <section class="panel">
+      <h2>1. Input HTML</h2>
+
+      <div class="btn-row">
+        <button type="button" class="btn-secondary" id="btnUpload">Upload File .html</button>
+        <button type="button" class="btn-secondary" id="btnSample">Muat Contoh Diagram</button>
+        <input type="file" id="fileInput" accept=".html,.htm" hidden />
+      </div>
+
+      <div>
+        <label for="htmlInput">Kode HTML (self-contained)</label>
+        <textarea id="htmlInput" rows="8" placeholder="Tempel kode HTML di sini atau klik Upload File .html..."></textarea>
+      </div>
+
+      <h2>2. Area Crop & Interaksi</h2>
+
+      <div class="btn-row">
+        <button type="button" class="btn-accent" id="btnCropDrag" title="Klik lalu seret kotak langsung di preview untuk crop manual">Drag Pilih Area</button>
+        <button type="button" class="btn-secondary" id="btnPicker" title="Klik lalu pilih elemen HTML di preview untuk isi CSS Selector">Pilih Elemen</button>
+        <button type="button" class="btn-secondary" id="btnClearCrop" style="display:none;">Reset Area</button>
+      </div>
+
+      <div id="cropInfo" class="crop-info">
+        <span id="cropInfoText">Crop Manual aktif</span>
+      </div>
+
+      <div>
+        <label for="selectorInput">CSS Selector Area Target (opsional, jika tidak pakai Drag Area)</label>
+        <input id="selectorInput" type="text" placeholder="Contoh: #diagram-card atau kosongkan untuk seluruh viewport" />
+        <div class="hint">Klik <b>Drag Pilih Area</b> lalu seret kotak di preview kanan untuk crop bebas tanpa mengetik selector.</div>
+      </div>
+
+      <div>
+        <label for="actionsInput">Actions Sebelum Rekam (JSON opsional)</label>
+        <textarea id="actionsInput" rows="3" placeholder='[{"clickText": "Jalankan Job Archive DB"}, {"wait": 400}]'></textarea>
+        <div class="hint">Mendukung <code>click</code> (selector), <code>clickText</code> (teks tombol), dan <code>wait</code> (ms).</div>
+      </div>
+
+      <h2>3. Pengaturan GIF</h2>
+
+      <div class="row">
+        <div>
+          <label for="scaleInput">Ketajaman / Resolusi</label>
+          <select id="scaleInput">
+            <option value="2" selected>Retina 2x (Tajam — Rekomendasi)</option>
+            <option value="1">Standar 1x (Ukuran lebih kecil)</option>
+          </select>
+        </div>
+        <div>
+          <label for="outputWidthInput">Lebar GIF (px)</label>
+          <input id="outputWidthInput" type="number" min="200" max="2560" placeholder="Asli (tertajam)" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="durationInput">Durasi (detik)</label>
+          <input id="durationInput" type="number" min="1" max="20" step="0.5" value="5" />
+        </div>
+        <div>
+          <label for="fpsInput">FPS</label>
+          <input id="fpsInput" type="number" min="5" max="30" value="20" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="vpWidthInput">Viewport Lebar</label>
+          <input id="vpWidthInput" type="number" min="320" max="2560" value="1280" />
+        </div>
+        <div>
+          <label for="vpHeightInput">Viewport Tinggi</label>
+          <input id="vpHeightInput" type="number" min="320" max="2560" value="900" />
+        </div>
+      </div>
+
+      <button type="button" class="btn-primary" id="btnConvert">Convert ke GIF</button>
+      <div id="statusBar" class="status-bar"></div>
+    </section>
+
+    <!-- Panel Preview & Hasil Kanan -->
+    <section class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2>Preview HTML Interaktif</h2>
+        <button type="button" class="btn-secondary" id="btnRefreshPreview">Refresh Preview</button>
+      </div>
+
+      <div id="pickerBanner" class="picker-banner">
+        Mode Pilih Area aktif: arahkan kursor ke kotak diagram di bawah lalu klik untuk mengisi CSS Selector otomatis.
+      </div>
+
+      <div class="preview-box" id="previewBox">
+        <iframe id="previewFrame" title="Preview HTML"></iframe>
+        <div id="cropRectSaved" class="crop-rect-saved">
+          <span id="cropSavedBadge" class="crop-dim-badge"></span>
+        </div>
+        <div id="cropOverlay" class="crop-overlay">
+          <div id="cropRect" class="crop-rect">
+            <span id="cropDimBadge" class="crop-dim-badge"></span>
+          </div>
+        </div>
+      </div>
+
+      <h2>Hasil GIF</h2>
+      <div id="resultBox" class="result-box">
+        <div id="resultContent" class="result-content">
+          <div style="color: var(--muted); font-size: 13px;">
+            Hasil GIF akan tampil di sini setelah konversi selesai.
+          </div>
+        </div>
+        <div id="resultLoadingOverlay" class="result-loading-overlay">
+          <div class="spinner"></div>
+          <div id="resultLoadingText" style="font-size: 13px; font-weight: 600; color: #e2e8f0;">
+            Sedang merekam animasi & merender GIF...
+          </div>
+          <div id="resultLoadingSub" style="font-size: 11px; color: var(--muted);">
+            Mohon tunggu, hasil lama dinonaktifkan sementara
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const htmlInput = document.getElementById('htmlInput');
+    const selectorInput = document.getElementById('selectorInput');
+    const actionsInput = document.getElementById('actionsInput');
+    const durationInput = document.getElementById('durationInput');
+    const fpsInput = document.getElementById('fpsInput');
+    const scaleInput = document.getElementById('scaleInput');
+    const outputWidthInput = document.getElementById('outputWidthInput');
+    const vpWidthInput = document.getElementById('vpWidthInput');
+    const vpHeightInput = document.getElementById('vpHeightInput');
+    const previewBox = document.getElementById('previewBox');
+    const previewFrame = document.getElementById('previewFrame');
+    const statusBar = document.getElementById('statusBar');
+    const resultBox = document.getElementById('resultBox');
+    const resultContent = document.getElementById('resultContent');
+    const resultLoadingText = document.getElementById('resultLoadingText');
+    const resultLoadingSub = document.getElementById('resultLoadingSub');
+    const pickerBanner = document.getElementById('pickerBanner');
+    const btnCropDrag = document.getElementById('btnCropDrag');
+    const btnPicker = document.getElementById('btnPicker');
+    const btnClearCrop = document.getElementById('btnClearCrop');
+    const cropInfo = document.getElementById('cropInfo');
+    const cropInfoText = document.getElementById('cropInfoText');
+    const cropOverlay = document.getElementById('cropOverlay');
+    const cropRect = document.getElementById('cropRect');
+    const cropDimBadge = document.getElementById('cropDimBadge');
+    const cropRectSaved = document.getElementById('cropRectSaved');
+    const cropSavedBadge = document.getElementById('cropSavedBadge');
+    const btnConvert = document.getElementById('btnConvert');
+
+    let pickerActive = false;
+    let cropDragActive = false;
+    let isDragging = false;
+    let dragStart = null;
+    let manualClip = null;
+    let manualClipViewport = null;
+    let lastGifUrl = null;
+
+    function setStatus(msg, isError = false) {
+      statusBar.textContent = msg;
+      statusBar.className = 'status-bar show' + (isError ? ' error' : '');
+    }
+
+    function clearStatus() {
+      statusBar.className = 'status-bar';
+    }
+
+    // Cek status backend & FFmpeg
+    fetch('/api/health')
+      .then((r) => r.json())
+      .then((data) => {
+        const badge = document.getElementById('healthBadge');
+        if (data.status === 'ok') {
+          badge.textContent = 'Service Siap (Playwright + FFmpeg)';
+        } else {
+          badge.textContent = 'FFmpeg tidak terdeteksi';
+          badge.style.color = '#fca5a5';
+        }
+      })
+      .catch(() => {
+        document.getElementById('healthBadge').textContent = 'Backend offline';
+      });
+
+    // Helper untuk membuat CSS selector unik dari elemen yang diklik di iframe
+    function buildCssSelector(el) {
+      if (!el || el.nodeType !== 1) return '';
+      if (el.id) return '#' + CSS.escape(el.id);
+
+      const parts = [];
+      let current = el;
+      while (current && current.nodeType === 1 && current.tagName.toLowerCase() !== 'html') {
+        let part = current.tagName.toLowerCase();
+        if (current.id) {
+          parts.unshift('#' + CSS.escape(current.id));
+          break;
+        }
+        const classes = Array.from(current.classList || []).filter((c) => !c.startsWith('__h2g'));
+        if (classes.length > 0) {
+          part += '.' + classes.slice(0, 2).map((c) => CSS.escape(c)).join('.');
+        }
+        const parent = current.parentElement;
+        if (parent) {
+          const siblings = Array.from(parent.children).filter((s) => s.tagName === current.tagName);
+          if (siblings.length > 1) {
+            part += `:nth-of-type(${siblings.indexOf(current) + 1})`;
+          }
+        }
+        parts.unshift(part);
+        current = parent;
+      }
+      return parts.join(' > ');
+    }
+
+    function updateSavedCropVisual() {
+      if (!manualClip) {
+        cropRectSaved.style.display = 'none';
+        cropInfo.classList.remove('show');
+        btnClearCrop.style.display = selectorInput.value.trim() ? 'inline-block' : 'none';
+        return;
+      }
+      const win = previewFrame.contentWindow;
+      const scrollX = win ? win.scrollX : 0;
+      const scrollY = win ? win.scrollY : 0;
+      const left = manualClip.x - scrollX;
+      const top = manualClip.y - scrollY;
+
+      cropRectSaved.style.display = 'block';
+      cropRectSaved.style.left = left + 'px';
+      cropRectSaved.style.top = top + 'px';
+      cropRectSaved.style.width = manualClip.width + 'px';
+      cropRectSaved.style.height = manualClip.height + 'px';
+      cropSavedBadge.textContent = `${manualClip.width} × ${manualClip.height} px`;
+      cropInfoText.textContent = `Crop Manual: ${manualClip.width}×${manualClip.height} px (x:${manualClip.x}, y:${manualClip.y})`;
+      cropInfo.classList.add('show');
+      btnClearCrop.style.display = 'inline-block';
+    }
+
+    function clearManualCrop() {
+      manualClip = null;
+      manualClipViewport = null;
+      cropRect.style.display = 'none';
+      updateSavedCropVisual();
+    }
+
+    function setCropDragMode(active) {
+      cropDragActive = active;
+      if (active) {
+        pickerActive = false;
+        btnPicker.classList.remove('active');
+        pickerBanner.textContent = 'Mode Drag Pilih Area aktif: klik dan seret (drag) kotak di area preview yang ingin direkam. Tekan Esc untuk batal.';
+        pickerBanner.classList.add('show');
+      } else if (!pickerActive) {
+        pickerBanner.classList.remove('show');
+      }
+      btnCropDrag.classList.toggle('active', cropDragActive);
+      cropOverlay.classList.toggle('active', cropDragActive);
+      if (!active) {
+        isDragging = false;
+        cropRect.style.display = 'none';
+      }
+    }
+
+    function attachPickerToIframe() {
+      const doc = previewFrame.contentDocument;
+      const win = previewFrame.contentWindow;
+      if (!doc || !doc.body) return;
+
+      if (win) {
+        win.addEventListener('scroll', () => updateSavedCropVisual(), { passive: true });
+      }
+
+      let highlightEl = doc.getElementById('__h2g-highlight');
+      if (!highlightEl) {
+        highlightEl = doc.createElement('div');
+        highlightEl.id = '__h2g-highlight';
+        Object.assign(highlightEl.style, {
+          position: 'fixed',
+          pointerEvents: 'none',
+          border: '2px solid #10b981',
+          background: 'rgba(16, 185, 129, 0.14)',
+          zIndex: '2147483647',
+          display: 'none'
+        });
+        doc.body.appendChild(highlightEl);
+      }
+
+      doc.addEventListener('mousemove', (e) => {
+        if (!pickerActive) {
+          highlightEl.style.display = 'none';
+          return;
+        }
+        const target = e.target;
+        if (!target || target === highlightEl) return;
+        const rect = target.getBoundingClientRect();
+        highlightEl.style.display = 'block';
+        highlightEl.style.left = rect.left + 'px';
+        highlightEl.style.top = rect.top + 'px';
+        highlightEl.style.width = rect.width + 'px';
+        highlightEl.style.height = rect.height + 'px';
+      }, true);
+
+      doc.addEventListener('click', (e) => {
+        if (!pickerActive) return;
+        e.preventDefault();
+        e.stopPropagation();
+        clearManualCrop();
+        const selector = buildCssSelector(e.target);
+        selectorInput.value = selector;
+        pickerActive = false;
+        highlightEl.style.display = 'none';
+        btnPicker.classList.remove('active');
+        pickerBanner.classList.remove('show');
+        btnClearCrop.style.display = 'inline-block';
+        setStatus(`Elemen terpilih: ${selector}`);
+      }, true);
+    }
+
+    function renderPreview() {
+      const html = htmlInput.value.trim();
+      if (!html) return;
+      previewFrame.srcdoc = html;
+      previewFrame.onload = () => {
+        attachPickerToIframe();
+        updateSavedCropVisual();
+      };
+    }
+
+    document.getElementById('btnRefreshPreview').addEventListener('click', renderPreview);
+
+    btnCropDrag.addEventListener('click', () => {
+      if (!htmlInput.value.trim()) {
+        setStatus('Masukkan atau upload HTML terlebih dahulu sebelum memilih area.', true);
+        return;
+      }
+      setCropDragMode(!cropDragActive);
+    });
+
+    cropOverlay.addEventListener('mousedown', (e) => {
+      if (!cropDragActive) return;
+      e.preventDefault();
+      const box = previewBox.getBoundingClientRect();
+      dragStart = {
+        x: Math.max(0, Math.min(e.clientX - box.left, box.width)),
+        y: Math.max(0, Math.min(e.clientY - box.top, box.height))
+      };
+      isDragging = true;
+      cropRect.style.display = 'block';
+      cropRect.style.left = dragStart.x + 'px';
+      cropRect.style.top = dragStart.y + 'px';
+      cropRect.style.width = '0px';
+      cropRect.style.height = '0px';
+      cropDimBadge.textContent = '0 × 0 px';
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging || !dragStart) return;
+      const box = previewBox.getBoundingClientRect();
+      const curX = Math.max(0, Math.min(e.clientX - box.left, box.width));
+      const curY = Math.max(0, Math.min(e.clientY - box.top, box.height));
+      const left = Math.min(dragStart.x, curX);
+      const top = Math.min(dragStart.y, curY);
+      const width = Math.round(Math.abs(curX - dragStart.x));
+      const height = Math.round(Math.abs(curY - dragStart.y));
+
+      cropRect.style.left = left + 'px';
+      cropRect.style.top = top + 'px';
+      cropRect.style.width = width + 'px';
+      cropRect.style.height = height + 'px';
+      cropDimBadge.textContent = `${width} × ${height} px`;
+    });
+
+    window.addEventListener('mouseup', (e) => {
+      if (!isDragging || !dragStart) return;
+      isDragging = false;
+      const box = previewBox.getBoundingClientRect();
+      const curX = Math.max(0, Math.min(e.clientX - box.left, box.width));
+      const curY = Math.max(0, Math.min(e.clientY - box.top, box.height));
+      const left = Math.round(Math.min(dragStart.x, curX));
+      const top = Math.round(Math.min(dragStart.y, curY));
+      const width = Math.round(Math.abs(curX - dragStart.x));
+      const height = Math.round(Math.abs(curY - dragStart.y));
+      dragStart = null;
+
+      if (width < 15 || height < 15) {
+        cropRect.style.display = 'none';
+        setStatus('Area terlalu kecil. Klik dan seret kotak lebih besar di preview.', true);
+        return;
+      }
+
+      const win = previewFrame.contentWindow;
+      const scrollX = win ? Math.round(win.scrollX) : 0;
+      const scrollY = win ? Math.round(win.scrollY) : 0;
+
+      manualClip = {
+        x: left + scrollX,
+        y: top + scrollY,
+        width,
+        height
+      };
+      manualClipViewport = {
+        width: Math.round(previewFrame.clientWidth),
+        height: Math.max(Math.round(previewFrame.clientHeight), manualClip.y + manualClip.height + 24)
+      };
+
+      selectorInput.value = '';
+      setCropDragMode(false);
+      updateSavedCropVisual();
+      setStatus(`Area crop manual terpilih: ${width}×${height} px. Siap klik "Convert ke GIF"!`);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && cropDragActive) {
+        setCropDragMode(false);
+      }
+    });
+
+    btnClearCrop.addEventListener('click', () => {
+      selectorInput.value = '';
+      clearManualCrop();
+      setCropDragMode(false);
+      setStatus('Pilihan area direset (seluruh viewport akan direkam).');
+    });
+
+    selectorInput.addEventListener('input', () => {
+      if (selectorInput.value.trim()) {
+        clearManualCrop();
+        btnClearCrop.style.display = 'inline-block';
+      } else if (!manualClip) {
+        btnClearCrop.style.display = 'none';
+      }
+    });
+
+    btnPicker.addEventListener('click', () => {
+      if (!htmlInput.value.trim()) {
+        setStatus('Masukkan atau upload HTML terlebih dahulu sebelum memilih area.', true);
+        return;
+      }
+      setCropDragMode(false);
+      pickerActive = !pickerActive;
+      btnPicker.classList.toggle('active', pickerActive);
+      pickerBanner.textContent = 'Mode Pilih Elemen aktif: arahkan kursor ke elemen diagram di bawah lalu klik untuk mengisi CSS Selector otomatis.';
+      pickerBanner.classList.toggle('show', pickerActive);
+    });
+
+    document.getElementById('btnUpload').addEventListener('click', () => {
+      document.getElementById('fileInput').click();
+    });
+
+    document.getElementById('fileInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      htmlInput.value = await file.text();
+      renderPreview();
+      setStatus(`File "${file.name}" berhasil dimuat.`);
+    });
+
+    document.getElementById('btnSample').addEventListener('click', () => {
+      htmlInput.value = `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<style>
+  body { font-family: system-ui, sans-serif; background: #f1f5f9; padding: 24px; margin: 0; }
+  .toolbar { margin-bottom: 16px; display: flex; gap: 8px; }
+  .toolbar button { padding: 8px 14px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; }
+  #diagram-card {
+    background: #ffffff;
+    border-radius: 14px;
+    border: 1px solid #cbd5e1;
+    overflow: hidden;
+    max-width: 820px;
+    box-shadow: 0 8px 24px rgba(15,23,42,0.08);
+  }
+  .banner { background: #0f172a; color: #f8fafc; padding: 14px 20px; font-size: 14px; font-weight: 600; }
+  .stage { padding: 28px 24px; }
+  .dot { fill: #2563eb; }
+  .dot-sqs { fill: #10b981; }
+  .node { rx: 10; ry: 10; fill: #f8fafc; stroke: #3b82f6; stroke-width: 2; }
+  .node-sqs { fill: #ecfdf5; stroke: #10b981; stroke-width: 2; }
+  .label { font-size: 13px; font-weight: 700; fill: #0f172a; text-anchor: middle; }
+  .sub { font-size: 11px; fill: #475569; text-anchor: middle; }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <button onclick="document.getElementById('status-text').textContent='Job Archive Berjalan (SQS Aktif)'">Jalankan Job Archive DB</button>
+  </div>
+  <div id="diagram-card">
+    <div class="banner">Contoh Diagram Arsitektur — Area ini yang akan di-crop jadi GIF</div>
+    <div class="stage">
+      <svg viewBox="0 0 760 180" width="100%">
+        <path id="p1" d="M 140 90 L 300 90" stroke="#94a3b8" stroke-width="2" fill="none" />
+        <path id="p2" d="M 440 90 L 600 90" stroke="#10b981" stroke-width="2" stroke-dasharray="6 4" fill="none" />
+
+        <rect class="node" x="20" y="55" width="120" height="70" />
+        <text class="label" x="80" y="88">API Gateway</text>
+        <text class="sub" x="80" y="106">Rate Limiter</text>
+
+        <rect class="node" x="300" y="55" width="140" height="70" />
+        <text class="label" x="370" y="88">AWS Lambda</text>
+        <text class="sub" x="370" y="106">Main Worker</text>
+
+        <rect class="node-sqs" x="600" y="55" width="140" height="70" />
+        <text class="label" x="670" y="88">Amazon SQS</text>
+        <text class="sub" x="670" y="106" id="status-text">Queue Buffer</text>
+
+        <circle r="5" class="dot">
+          <animateMotion dur="1.4s" repeatCount="indefinite" path="M 140 90 L 300 90" />
+        </circle>
+        <circle r="5" class="dot-sqs">
+          <animateMotion dur="1.6s" repeatCount="indefinite" path="M 440 90 L 600 90" />
+        </circle>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>`;
+      selectorInput.value = '#diagram-card';
+      actionsInput.value = '[{"clickText": "Jalankan Job Archive DB"}, {"wait": 200}]';
+      renderPreview();
+      setStatus('Contoh diagram dimuat. Klik "Convert ke GIF" untuk mencoba.');
+    });
+
+    btnConvert.addEventListener('click', async () => {
+      const html = htmlInput.value.trim();
+      if (!html) {
+        setStatus('Masukkan atau upload HTML terlebih dahulu.', true);
+        return;
+      }
+
+      let parsedActions = [];
+      if (actionsInput.value.trim()) {
+        try {
+          parsedActions = JSON.parse(actionsInput.value.trim());
+        } catch {
+          setStatus('Format JSON pada field Actions tidak valid.', true);
+          return;
+        }
+      }
+
+      const payload = {
+        html,
+        selector: manualClip ? undefined : (selectorInput.value.trim() || undefined),
+        clip: manualClip || undefined,
+        actions: parsedActions,
+        duration: Number(durationInput.value) || 5,
+        fps: Number(fpsInput.value) || 15,
+        deviceScaleFactor: Number(scaleInput.value) || 2,
+        outputWidth: outputWidthInput.value ? Number(outputWidthInput.value) : undefined,
+        viewport: manualClip && manualClipViewport
+          ? manualClipViewport
+          : {
+              width: Number(vpWidthInput.value) || 1280,
+              height: Number(vpHeightInput.value) || 900
+            }
+      };
+
+      btnConvert.disabled = true;
+      btnConvert.innerHTML = '<span class="spinner-sm"></span>Memproses GIF...';
+      resultBox.classList.add('is-loading');
+      const convertStartMs = Date.now();
+      resultLoadingText.textContent = 'Sedang merekam animasi & merender GIF...';
+      resultLoadingSub.textContent = 'Waktu berjalan: 0.0 detik';
+      const loadingTimer = setInterval(() => {
+        const elapsed = ((Date.now() - convertStartMs) / 1000).toFixed(1);
+        resultLoadingSub.textContent = `Waktu berjalan: ${elapsed} detik`;
+      }, 200);
+      setStatus('Merender animasi di Playwright & meng-encode GIF di FFmpeg...');
+
+      try {
+        const res = await fetch('/api/convert', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || `HTTP ${res.status}`);
+        }
+
+        const blob = await res.blob();
+        if (lastGifUrl) URL.revokeObjectURL(lastGifUrl);
+        lastGifUrl = URL.createObjectURL(blob);
+
+        const sizeKB = (blob.size / 1024).toFixed(1);
+        const frames = res.headers.get('X-Gif-Frames') || '-';
+        const actualFps = res.headers.get('X-Gif-Fps') || '-';
+        const actualDur = res.headers.get('X-Gif-Duration') || '-';
+
+        resultContent.innerHTML = `
+          <img src="${lastGifUrl}" alt="Hasil GIF" />
+          <div style="margin-top:12px; display:flex; justify-content:center; align-items:center; gap:12px; flex-wrap:wrap;">
+            <span style="font-size:12px; color:#94a3b8;">Ukuran: ${sizeKB} KB · ${frames} frame · ${actualFps} FPS · ${actualDur}s</span>
+            <a href="${lastGifUrl}" download="diagram-animation.gif" style="text-decoration:none;">
+              <button type="button" class="btn-accent">Download GIF</button>
+            </a>
+          </div>
+        `;
+        setStatus(`Selesai! GIF berhasil dibuat (${sizeKB} KB · ${actualFps} FPS).`);
+      } catch (err) {
+        setStatus(`Gagal: ${err.message}`, true);
+      } finally {
+        clearInterval(loadingTimer);
+        resultBox.classList.remove('is-loading');
+        btnConvert.disabled = false;
+        btnConvert.textContent = 'Convert ke GIF';
+      }
+    });
+  </script>
+</body>
+</html>
